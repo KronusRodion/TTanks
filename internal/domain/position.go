@@ -1,6 +1,6 @@
 package domain
 
 type Position struct {
-	X int
-	Y int
+	X int64
+	Y int64
 }

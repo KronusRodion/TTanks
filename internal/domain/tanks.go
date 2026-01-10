@@ -1,9 +1,10 @@
 package domain
 
 type Tank struct {
-	ID   uint64
-	Pos  Position
-	Char rune
+	ID        uint64
+	Pos       Position
+	Direction Direction
+	Char      rune
 }
 
 const (

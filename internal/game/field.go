@@ -17,21 +17,21 @@ type OnlineModule interface {
 
 type GameField struct {
 	ID           string
-	width        int
-	height       int
-	field        map[int]map[int]rune     // Поле игры
+	width        int64
+	height       int64
+	field        map[int64]map[int64]rune     // Поле игры
 	tanks        map[uint64]*domain.Tank  // Танки на поле
 	shoots       map[string]*domain.Shoot // Снаряды на поле
-	terminalPosX int                      // Смещение по X в терминале
-	terminalPosY int                      // Смещение по Y в терминале
+	terminalPosX int64                      // Смещение по X в терминале
+	terminalPosY int64                     // Смещение по Y в терминале
 	module       OnlineModule
 }
 
-func NewGameField(width, height int, terminalPosX, terminalPosY int, module OnlineModule) *GameField {
-	field := make(map[int]map[int]rune)
-	for y := 0; y < height; y++ {
-		field[y] = make(map[int]rune)
-		for x := 0; x < width; x++ {
+func NewGameField(width, height, terminalPosX, terminalPosY int64, module OnlineModule) *GameField {
+	field := make(map[int64]map[int64]rune)
+	for y := int64(0); y < height; y++ {
+		field[y] = make(map[int64]rune)
+		for x := int64(0); x < width; x++ {
 			if y == 0 || y == height-1 || x == 0 || x == width-1 {
 				field[y][x] = '#' // Границы
 			} else {
@@ -76,8 +76,8 @@ func (g GameField) Great() {
 	fmt.Println("Выход: ESC или Q")
 	fmt.Println()
 
-	for y := 0; y < g.height; y++ {
-		for x := 0; x < g.width; x++ {
+	for y := int64(0); y < g.height; y++ {
+		for x := int64(0); x < g.width; x++ {
 			fmt.Printf("%c", g.field[y][x])
 		}
 		fmt.Println()
@@ -92,13 +92,12 @@ func (g *GameField) Draw() {
 	screen.HideCursor()
 	fmt.Print("\033[s") // Сохраняем позицию курсора
 
-	// Сбрасываем цвет
 	color.Reset()
 
 	// Отрисовка игрового поля
-	for y := 0; y < g.height; y++ {
+	for y := int64(0); y < g.height; y++ {
 		screen.MoveCursor(g.terminalPosX, g.terminalPosY+y)
-		for x := 0; x < g.width; x++ {
+		for x := int64(0); x < g.width; x++ {
 			if g.field[y][x] != ' ' && g.field[y][x] != '#' {
 				color.Set(color.Green) // Зеленый цвет для танка
 				fmt.Printf("%c", g.field[y][x])
@@ -116,7 +115,7 @@ func (g *GameField) Draw() {
 func (g *GameField) update(event domain.Event) {
 	switch e := event.(type) {
 	case domain.TankEvent:
-		x, y := e.DPos.X, e.DPos.Y
+		x, y := e.Tank.Pos.X, e.Tank.Pos.Y
 
 		// Очищаем предыдущую позицию танка
 		if tank, exists := g.tanks[e.PlayerID]; exists {
@@ -125,7 +124,7 @@ func (g *GameField) update(event domain.Event) {
 		}
 
 		var dir rune
-		switch e.Direction {
+		switch e.Tank.Direction {
 		case domain.UP:
 			dir = domain.TankUp
 		case domain.DOWN:

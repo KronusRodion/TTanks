@@ -2,7 +2,7 @@ package screen
 
 import "fmt"
 
-func MoveCursor(x, y int) {
+func MoveCursor(x, y int64) {
 	// В Windows используем 1-based координаты напрямую
 	fmt.Printf("\033[%d;%dH", y, x)
 }

@@ -19,8 +19,6 @@ import (
 const (
 	width  = 20
 	height = 15
-	empty  = ' '
-	wall   = '#'
 )
 
 type Position struct {
@@ -63,7 +61,7 @@ func main() {
 	startY := height / 2
 
 	module := online.NewModule(client)
-	player := player.New(module, gen.ID(), startX, startY, width, height)
+	player := player.New(module, gen.ID(), int64(startX), int64(startY), width, height)
 	// Инициализация консоли Windows
 	initWindowsConsole()
 
@@ -75,7 +73,7 @@ func main() {
 
 	// Гарантируем показ курсора при выходе
 	defer screen.ShowCursor()
-	field := game.NewGameField(width, height, terminalPosX, terminalPosY, module)
+	field := game.NewGameField(width, height, int64(terminalPosX), int64(terminalPosY), module)
 	field.Great()
 	field.Draw()
 	go field.ListenUpdates(ctx)

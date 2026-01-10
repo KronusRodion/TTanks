@@ -3,34 +3,51 @@ package online
 import (
 	"TTanks/internal/domain"
 	"TTanks/internal/player"
+	"bytes"
 	"context"
+	"log"
 )
 
 type Module struct {
 	client *UDPClient
-	events chan domain.Event
 }
 
 var _ player.OnlineModule = Module{}
 
 func NewModule(client *UDPClient) Module {
-	return Module{client: client, events: make(chan domain.Event, 1)}
+	return Module{client: client}
 }
 
 func (m Module) SendEvent(event domain.Event) error {
-	_, err := event.Data()
+	buf := bytes.NewBuffer(make([]byte, 0, 1024))
+	err := event.Write(buf)
 	if err != nil {
 		return err
 	}
-	m.events <- event
-	// return m.client.Send(data)
-	return nil
+
+	return m.client.Send(buf.Bytes())
 }
 
 func (m Module) Listen(ctx context.Context) chan domain.Event {
-	go func() {
-		<-ctx.Done()
-		close(m.events)
+	events := make(chan domain.Event, 1)
+
+	eventsChan := m.client.ReceiveUpdates(ctx)
+
+	go func ()  {
+		for data := range eventsChan {
+			r := bytes.NewReader(data)
+			event, err := domain.ReadEvent(r)
+			if err != nil {
+				log.Println(err)
+				continue
+			}
+			select {
+			case <- ctx.Done():
+				return
+			case events <- event:
+			}
+		}	
 	}()
-	return m.events
+
+	return events
 }

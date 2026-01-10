@@ -1,13 +1,17 @@
 package online
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"log"
 	"net"
+	"time"
 )
 
 type UDPClient struct {
 	conn *net.UDPConn // UDP соединение
-	addr *net.UDPAddr // Адрес сервера
+	Addr *net.UDPAddr // Адрес сервера
 }
 
 // NewUDPClient создает новый UDP клиент
@@ -24,7 +28,7 @@ func NewUDPClient(serverAddress string) (*UDPClient, error) {
 
 	return &UDPClient{
 		conn: conn,
-		addr: addr,
+		Addr: addr,
 	}, nil
 }
 
@@ -34,19 +38,56 @@ func (u *UDPClient) Send(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("failed to send data: %w", err)
 	}
-
 	return nil
 }
 
-// ReceiveResponse получает ответ от сервера
-func (u *UDPClient) ReceiveResponse() (string, error) {
-	buffer := make([]byte, 1024)
-	n, _, err := u.conn.ReadFromUDP(buffer)
-	if err != nil {
-		return "", fmt.Errorf("failed to receive response: %w", err)
-	}
+// ReceiveUpdates получает ответ от сервера
+func (u *UDPClient) ReceiveUpdates(ctx context.Context) chan []byte {
+	bufChan := make(chan []byte, 10) // Увеличиваем буфер канала
 
-	return string(buffer[:n]), nil
+	go func() {
+		defer close(bufChan)
+
+		buffer := make([]byte, 10240)
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				// Устанавливаем разумный таймаут
+				u.conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+				// Получаем количество прочитанных байт и адрес
+				n, _, err := u.conn.ReadFrom(buffer)
+				if err != nil {
+					if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+						continue
+					}
+					if errors.Is(err, net.ErrClosed) {
+						return
+					}
+					log.Printf("Read error: %v\n", err)
+					continue
+				}
+				if n == 0 {
+					continue
+				}
+
+				// Создаем срез точного размера и копируем только прочитанные данные
+				eventData := make([]byte, n)
+				copy(eventData, buffer[:n])
+
+				// Пытаемся отправить данные с таймаутом
+				select {
+				case <-ctx.Done():
+					return
+				case bufChan <- eventData:
+				}
+			}
+		}
+	}()
+
+	return bufChan
 }
 
 // Close закрывает соединение

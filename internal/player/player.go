@@ -21,11 +21,11 @@ type Player struct {
 	Online      OnlineModule
 	tankID      uint64
 	position    domain.Position
-	fieldWidth  int
-	fieldHeight int
+	fieldWidth  int64
+	fieldHeight int64
 }
 
-func New(onlineModule OnlineModule, tankID uint64, x, y, width, height int) Player {
+func New(onlineModule OnlineModule, tankID uint64, x, y, width, height int64) Player {
 	return Player{ID: 1234, Online: onlineModule, tankID: tankID, position: domain.Position{X: x, Y: y}, fieldWidth: width, fieldHeight: height}
 }
 
@@ -53,9 +53,9 @@ func (p *Player) Play(ctx context.Context) {
 		select {
 		case event, ok := <-keyEvents:
 			if !ok {
+				log.Println("Канал закрыт")
 				return
 			}
-
 			switch {
 			case event.Rune == 'w' || event.Key == keyboard.KeyArrowUp:
 				p.moveTank(0, -1, domain.UP)
@@ -76,7 +76,7 @@ func (p *Player) Play(ctx context.Context) {
 	}
 }
 
-func (p *Player) moveTank(dx, dy int, direction domain.Direction) {
+func (p *Player) moveTank(dx, dy int64, direction domain.Direction) {
 	// Обновляем позицию
 	p.position.X += dx
 	p.position.Y += dy
@@ -101,8 +101,7 @@ func (p *Player) moveTank(dx, dy int, direction domain.Direction) {
 		ID:        eventId,
 		PlayerID:  p.ID,
 		Timestamp: time.Now().Unix(),
-		DPos:      p.position,
-		Direction: direction,
+		Tank: domain.Tank{ID: p.tankID, Pos: p.position, Direction: direction},
 	}
 
 	// Отправляем событие
