@@ -4,6 +4,7 @@ import (
 	"TTanks/internal/domain"
 	"TTanks/internal/screen"
 	"TTanks/pkg/gen"
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -28,11 +29,17 @@ func New(onlineModule OnlineModule, tankID uint64, x, y, width, height int) Play
 	return Player{ID: 1234, Online: onlineModule, tankID: tankID, position: domain.Position{X: x, Y: y}, fieldWidth: width, fieldHeight: height}
 }
 
-func (p *Player) Play() {
+func (p *Player) Play(ctx context.Context) {
 	keyEvents := make(chan keyboard.KeyEvent, 10)
 
 	go func() {
 		for {
+			select {
+			case <-ctx.Done():
+				close(keyEvents)
+				return
+			default:
+			}
 			char, key, err := keyboard.GetKey()
 			if err != nil {
 				close(keyEvents)

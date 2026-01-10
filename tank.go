@@ -56,6 +56,8 @@ func main() {
 		log.Println(err)
 		return
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
 	startX := width / 2
 	startY := height / 2
@@ -76,8 +78,7 @@ func main() {
 	field := game.NewGameField(width, height, terminalPosX, terminalPosY, module)
 	field.Great()
 	field.Draw()
-	go field.ListenUpdates(context.Background())
+	go field.ListenUpdates(ctx)
 
-	player.Play()
-	
+	player.Play(ctx)
 }
