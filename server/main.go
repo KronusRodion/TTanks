@@ -69,6 +69,8 @@ func (s *UDPServer) handleConnections() {
 			// Захватываем слот воркера
 			s.workers <- struct{}{}
 			s.wg.Add(1)
+			dataCopy := make([]byte, n)
+    		copy(dataCopy, buffer[:n])
 
 			// Обрабатываем пакет в горутине
 			go func(data []byte, clientAddr *net.UDPAddr) {
@@ -78,7 +80,7 @@ func (s *UDPServer) handleConnections() {
 				}()
 
 				s.handlePacket(data, clientAddr)
-			}(buffer[:n], addr)
+			}(dataCopy, addr)
 		}
 	}
 }

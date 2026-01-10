@@ -73,7 +73,7 @@ func (u *UDPClient) ReceiveUpdates(ctx context.Context) chan []byte {
 					continue
 				}
 
-				// Создаем срез точного размера и копируем только прочитанные данные
+				// Копируем данные перед их отправкой
 				eventData := make([]byte, n)
 				copy(eventData, buffer[:n])
 
